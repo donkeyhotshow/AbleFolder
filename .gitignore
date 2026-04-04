@@ -1,0 +1,39 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Tauri/Rust
+src-tauri/target/
+
+# IDEs
+.vscode/
+.idea/
+.DS_Store
+
+# Build output
+dist/
+dist-native/
+
+# Logging
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Project specific
+db/
+*.db
+bounces/
+artwork/
+.kilo
+.antigravityignore
+PRD.md
+CLAUDE.md
+SetCrate-Master-Plan-2026.md
+ROADMAP.md
+firebase-debug.log

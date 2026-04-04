@@ -1,0 +1,51 @@
+[package]
+name = "ablefolder"
+version = "1.0.0"
+description = "AbleFolder — Ableton Live project manager"
+authors = ["Rob"]
+edition = "2021"
+default-run = "AbleFolder"
+
+[lib]
+name = "AbleFolder_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# CLI binary disabled - requires MinGW dlltool which is not available
+# [[bin]]
+# name = "AbleFolder-cli"
+# path = "src/cli.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+dotenvy = "0.15"
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset", "tray-icon"] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-log = "2"
+tauri-plugin-updater = "2"
+notify = "6"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.31", features = ["bundled"] }
+chrono = { version = "0.4", features = ["serde"] }
+walkdir = "2"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+log = "0.4"
+reqwest = { version = "0.12", features = ["blocking", "json", "multipart"] }
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+mp3lame-encoder = "0.2"
+hostname = "0.4"
+flate2 = "1"
+roxmltree = "0.20"
+dirs-next = "2"
+zip = { version = "1", default-features = false, features = ["deflate"] }
+clap = { version = "4.5.60", features = ["derive"] }
+rosc = "0.10"
+rustfft = "6.1"
+hound = "3.5"
+
