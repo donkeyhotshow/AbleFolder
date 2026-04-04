@@ -16,6 +16,74 @@ pub fn get_project_detail(state: State<DbState>, id: i64) -> Result<ProjectDetai
 }
 
 #[tauri::command]
+pub fn get_project_map(state: State<DbState>, id: i64) -> Result<ProjectMap, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let project = queries::get_project_by_id(&conn, id)?;
+    
+    let als_path = if let Some(path) = project.current_set_path {
+        path
+    } else {
+        let sets = queries::get_sets_for_project(&conn, id).unwrap_or_default();
+        if let Some(set) = sets.first() {
+            set.set_path.clone()
+        } else {
+            return Err("No .als file found for this project".to_string());
+        }
+    };
+
+    crate::als_parser::parse_project_map(std::path::Path::new(&als_path), id)
+}
+
+#[tauri::command]
+pub fn scan_missing_samples(state: State<DbState>, id: i64) -> Result<Vec<crate::smart_fixer::MissingSampleInfo>, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let project = queries::get_project_by_id(&conn, id)?;
+    
+    let als_path = project.current_set_path.unwrap_or_else(|| {
+        let sets = queries::get_sets_for_project(&conn, id).unwrap_or_default();
+        sets.first().map(|s| s.set_path.clone()).unwrap_or_default()
+    });
+
+    if als_path.is_empty() {
+        return Err("No .als file found".to_string());
+    }
+
+    crate::smart_fixer::scan_missing_samples(std::path::Path::new(&als_path))
+}
+
+#[tauri::command]
+pub fn fix_missing_samples_cmd(state: State<DbState>, id: i64, search_dir: String) -> Result<usize, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let project = queries::get_project_by_id(&conn, id)?;
+    
+    let als_path = project.current_set_path.unwrap_or_else(|| {
+        let sets = queries::get_sets_for_project(&conn, id).unwrap_or_default();
+        sets.first().map(|s| s.set_path.clone()).unwrap_or_default()
+    });
+
+    if als_path.is_empty() {
+        return Err("No .als file found".to_string());
+    }
+
+    crate::smart_fixer::fix_missing_samples(std::path::Path::new(&als_path), &search_dir)
+}
+
+#[tauri::command]
+pub fn get_project_versions(id: i64) -> Result<Vec<crate::time_machine::ProjectVersion>, String> {
+    crate::time_machine::get_project_versions(id)
+}
+
+#[tauri::command]
+pub fn create_project_version(state: State<DbState>, id: i64, message: String) -> Result<String, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let project = queries::get_project_by_id(&conn, id)?;
+    
+    let als_path = project.current_set_path.ok_or_else(|| "No .als path found".to_string())?;
+    
+    crate::time_machine::commit_version(id, std::path::Path::new(&als_path), &message)
+}
+
+#[tauri::command]
 pub fn update_project(
     state: State<DbState>,
     id: i64,
@@ -27,11 +95,12 @@ pub fn update_project(
     notes: Option<String>,
     genre_label: Option<String>,
     musical_key: Option<String>,
+    camelot_key: Option<String>,
     archived: Option<bool>,
     progress: Option<i64>,
 ) -> Result<Project, String> {
     let conn = state.0.lock().map_err(|e| e.to_string())?;
-    queries::update_project(&conn, id, name, status, rating, bpm, in_rotation, notes, genre_label, musical_key, archived, progress)
+    queries::update_project(&conn, id, name, status, rating, bpm, in_rotation, notes, genre_label, musical_key, camelot_key, archived, progress)
 }
 
 #[tauri::command]
@@ -78,6 +147,7 @@ pub fn bulk_update_projects(
     notes: Option<String>,
     genre_label: Option<String>,
     musical_key: Option<String>,
+    camelot_key: Option<String>,
     archived: Option<bool>,
     progress: Option<i64>,
 ) -> Result<Vec<Project>, String> {
@@ -96,6 +166,7 @@ pub fn bulk_update_projects(
             notes.clone(),
             genre_label.clone(),
             musical_key.clone(),
+            camelot_key.clone(),
             archived,
             progress,
         )?;

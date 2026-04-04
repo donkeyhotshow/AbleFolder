@@ -6,5 +6,6 @@
 
 mod parser;
 mod scanner;
+pub mod tracker_server;
 
 pub use scanner::{scan_amxd_library, AmxdScanResult};

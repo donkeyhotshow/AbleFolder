@@ -343,7 +343,7 @@ export function SettingsView() {
           {oscMessage && <p className="mt-2 text-xs text-text-secondary">{oscMessage}</p>}
         </div>
 
-        {/* Refresh Library */}
+          {/* Refresh Library */}
         <div className="border-t border-border-default pt-6">
           <h3 className="text-sm font-medium text-text-secondary mb-2">Refresh Library</h3>
           <p className="text-xs text-text-muted mb-3">
@@ -368,6 +368,18 @@ export function SettingsView() {
           {refreshLibrary.isError && (
             <p className="mt-2 text-sm text-red-400">{String(refreshLibrary.error)}</p>
           )}
+        </div>
+
+        {/* Ableton Tweaks (options.txt) */}
+        <div className="border-t border-border-default pt-6">
+          <div className="flex items-center justify-between mb-2">
+            <h3 className="text-sm font-medium text-text-secondary">Ableton Tweaks (options.txt)</h3>
+            <span className="px-2 py-0.5 rounded bg-brand-500/20 text-brand-400 text-[10px] uppercase font-bold">Pro</span>
+          </div>
+          <p className="text-xs text-text-muted mb-4">
+            Toggle hidden Ableton Live features. Changes take effect after restarting Ableton.
+          </p>
+          <AbletonTweaksSection />
         </div>
 
         {/* Import Projects */}
@@ -494,6 +506,32 @@ function SoundCloudSection({ scPublicUpload, setScPublicUpload }: { scPublicUplo
       {scAuth.data && !scAuth.data.logged_in && (
         <p className="text-xs text-text-muted">Not logged in. Click the SoundCloud button on a bounce to connect.</p>
       )}
+    </div>
+  );
+function AbletonTweaksSection() {
+  const { data: options, refetch } = useQuery({
+    queryKey: ['ableton_options'],
+    queryFn: () => tauriInvoke<Array<{ key: string; description: string; enabled: boolean }>>('get_ableton_options'),
+  });
+
+  const toggleOption = async (key: string, enabled: boolean) => {
+    await tauriInvoke('set_ableton_option', { key, enabled });
+    refetch();
+  };
+
+  if (!options) return <div className="text-xs text-text-muted">Loading tweaks...</div>;
+
+  return (
+    <div className="space-y-3">
+      {options.map((opt) => (
+        <Toggle
+          key={opt.key}
+          label={opt.key.replace('-', '')}
+          checked={opt.enabled}
+          onChange={(val) => toggleOption(opt.key, val)}
+          description={opt.description}
+        />
+      ))}
     </div>
   );
 }

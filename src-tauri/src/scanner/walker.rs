@@ -888,6 +888,7 @@ fn parse_als_metadata(conn: &Connection, project_id: i64, als_path: &str) {
                 metadata.clip_count,
                 metadata.scene_count,
                 metadata.is_frozen,
+                metadata.camelot_key,
             )
             .ok();
 

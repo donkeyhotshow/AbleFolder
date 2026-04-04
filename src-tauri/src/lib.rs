@@ -23,9 +23,16 @@ mod project_merge;
 pub mod osc_control;
 pub mod samples;
 pub mod archive;
+pub mod lanshare;
 pub mod exports;
 pub mod amxd;
 mod asd_parser;
+pub mod utils;
+
+mod smart_fixer;
+mod time_machine;
+
+
 
 use db::DbState;
 use spotify::{SpotifyState, SpotifyInner};
@@ -72,6 +79,17 @@ pub fn run() {
 
             let app_handle = app.handle().clone();
             link::start_monitor(app_handle);
+
+            // ── M4L Session Tracker ──
+            let app_handle = app.handle().clone();
+            crate::amxd::tracker_server::start_tracker(app_handle);
+
+            // ── Lanshare Server ──
+            let token = crate::lanshare::start_lanshare_server(app.handle().clone(), 5006);
+            app.manage(crate::lanshare::LanshareState {
+                token,
+                port: 5006,
+            });
 
             // Best-effort background scan of installed plugins on startup.
             {
@@ -125,6 +143,11 @@ pub fn run() {
             commands::scanner::import_projects,
             commands::projects::get_projects,
             commands::projects::get_project_detail,
+            commands::projects::get_project_map,
+            commands::projects::scan_missing_samples,
+            commands::projects::fix_missing_samples_cmd,
+            commands::projects::get_project_versions,
+            commands::projects::create_project_version,
             commands::projects::update_project,
             commands::projects::bulk_update_projects,
             commands::projects::get_all_genres,
@@ -239,6 +262,7 @@ pub fn run() {
             commands::exports::export_markers_text,
             commands::alm::read_alm_json_for_project,
             commands::alm::write_alm_json_for_project,
+            commands::batch_render::batch_render_projects,
             commands::health::recalculate_all_project_health,
             commands::health::calculate_project_health,
             commands::health::get_project_health_report,
@@ -277,6 +301,12 @@ pub fn run() {
             commands::updater::get_current_version,
             commands::crash_reporter::report_crash_command,
             commands::crash_reporter::cleanup_crash_reports,
+            commands::ableton_prefs::get_ableton_options,
+            commands::ableton_prefs::set_ableton_option,
+            commands::plugin_stats::get_plugin_usage_stats,
+            commands::plugin_stats::find_projects_with_plugin,
+            commands::network::get_lan_ip,
+            crate::lanshare::get_lanshare_status,
             get_link_status,
         ])
         .run(tauri::generate_context!())

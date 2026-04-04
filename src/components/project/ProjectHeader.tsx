@@ -217,6 +217,13 @@ export function ProjectHeader({ project, onUpdate }: ProjectHeaderProps) {
               ))}
             </select>
           </div>
+          {project.camelot_key && (
+            <div className="flex items-center gap-1.5 ml-1">
+              <span className="inline-flex items-center rounded bg-brand-500/10 px-2 py-0.5 text-xs font-bold text-brand-400 border border-brand-500/20 shadow-[0_0_8px_rgba(139,92,246,0.2)]">
+                {project.camelot_key}
+              </span>
+            </div>
+          )}
           <div className="flex items-center gap-1.5">
             <label className="text-xs text-text-muted">Genre:</label>
             <input

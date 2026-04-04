@@ -5,7 +5,13 @@ use std::collections::HashSet;
 use std::io::Read;
 use std::path::Path;
 
-use crate::db::models::PluginInfo;
+use crate::db::models::{PluginInfo, ProjectMap, ProjectMapNode};
+
+struct TempTrack {
+    id: i32,
+    group_id: i32,
+    node: ProjectMapNode,
+}
 
 /// A sample reference extracted from the .als file.
 pub struct SampleRef {
@@ -57,6 +63,7 @@ pub struct AlsMetadata {
     pub clip_count: i32,
     pub scene_count: i32,
     pub is_frozen: bool,
+    pub camelot_key: Option<String>,
 }
 
 /// Tonic integer (0-11) to note name mapping used by Ableton's KeySignature node.
@@ -93,6 +100,12 @@ pub fn parse_als(path: &Path) -> Result<AlsMetadata, String> {
     let scene_count = extract_scene_count(&doc);
     let is_frozen = extract_is_frozen(&doc);
     
+    let camelot_key = if let (Some(t), Some(s)) = (&key_tonic, &key_scale) {
+        Some(crate::utils::music::get_camelot_key(t, s))
+    } else {
+        None
+    };
+    
     // Extract live version from root node: <Ableton Creator="Ableton Live 11.3.10">
     let live_version = doc
         .root_element()
@@ -121,6 +134,7 @@ pub fn parse_als(path: &Path) -> Result<AlsMetadata, String> {
         clip_count,
         scene_count,
         is_frozen,
+        camelot_key,
     })
 }
 
@@ -529,7 +543,6 @@ fn extract_scene_count(doc: &roxmltree::Document) -> i32 {
 
 fn extract_is_frozen(doc: &roxmltree::Document) -> bool {
     for node in doc.descendants() {
-        // Look for tracks that are frozen
         if node.has_tag_name("Freeze") {
             if let Some(val) = node.attribute("Value") {
                 if val == "true" {
@@ -539,4 +552,156 @@ fn extract_is_frozen(doc: &roxmltree::Document) -> bool {
         }
     }
     false
+}
+
+/// Parse Project Map to extract hierarchical structure.
+pub fn parse_project_map(path: &Path, project_id: i64) -> Result<ProjectMap, String> {
+    let file = std::fs::File::open(path)
+        .map_err(|e| format!("Failed to open .als file: {}", e))?;
+    let mut decoder = flate2::read::GzDecoder::new(file);
+    let mut xml_string = String::new();
+    
+    // We handle fallback just in case some are not compressed
+    if let Err(_) = decoder.read_to_string(&mut xml_string) {
+        let mut file_plain = std::fs::File::open(path).map_err(|e| format!("Failed to reopen file: {}", e))?;
+        xml_string.clear();
+        file_plain.read_to_string(&mut xml_string).map_err(|e| format!("Failed to read raw xml: {}", e))?;
+    }
+
+    let doc = roxmltree::Document::parse(&xml_string)
+        .map_err(|e| format!("Failed to parse .als XML: {}", e))?;
+
+    let mut temp_tracks: Vec<TempTrack> = Vec::new();
+
+    let root = doc.root_element();
+    if let Some(ls) = root.children().find(|n| n.has_tag_name("LiveSet")) {
+        // Find Tracks
+        if let Some(tn) = ls.children().find(|n| n.has_tag_name("Tracks")) {
+            for track_node in tn.children().filter(|c| c.is_element()) {
+                parse_and_add_track_map(track_node, &mut temp_tracks);
+            }
+        }
+        
+        // Find MasterTrack
+        if let Some(mn) = ls.children().find(|n| n.has_tag_name("MasterTrack")) {
+            parse_and_add_track_map(mn, &mut temp_tracks);
+        }
+    }
+
+    // Build the tree manually inside here
+    let mut top_level = Vec::new();
+    let mut child_map: std::collections::HashMap<i32, Vec<ProjectMapNode>> = std::collections::HashMap::new();
+
+    for tt in &temp_tracks {
+        if tt.group_id != -1 {
+            child_map.entry(tt.group_id).or_insert_with(Vec::new).push(tt.node.clone());
+        }
+    }
+
+    fn populate_children(node: &mut ProjectMapNode, map: &std::collections::HashMap<i32, Vec<ProjectMapNode>>) {
+        if let Some(children) = map.get(&node.id) {
+            node.children = children.clone();
+            for child in &mut node.children {
+                populate_children(child, map);
+            }
+        }
+    }
+
+    for mut tt in temp_tracks {
+        if tt.group_id == -1 {
+            populate_children(&mut tt.node, &child_map);
+            top_level.push(tt.node);
+        }
+    }
+
+    Ok(ProjectMap {
+        project_id,
+        tracks: top_level,
+    })
+}
+
+fn parse_and_add_track_map(track_node: roxmltree::Node, temp_tracks: &mut Vec<TempTrack>) {
+    let tag = track_node.tag_name().name();
+    let type_name = match tag {
+        "AudioTrack" => "audio",
+        "MidiTrack" => "midi",
+        "GroupTrack" => "group",
+        "ReturnTrack" => "return",
+        "MasterTrack" => "master",
+        _ => return, // Ignore pre-hear, locator tracks etc.
+    };
+
+    let id_attr = track_node.attribute("Id").unwrap_or("-1").parse::<i32>().unwrap_or(-1);
+    let mut name = extract_track_name(&track_node);
+    if name.is_empty() {
+        name = format!("{} {}", type_name, id_attr);
+    }
+
+    let mut group_id = -1;
+    if let Some(group_node) = track_node.children().find(|n| n.has_tag_name("TrackGroupId")) {
+        group_id = group_node.attribute("Value").unwrap_or("-1").parse::<i32>().unwrap_or(-1);
+    }
+
+    let mut plugins = Vec::new();
+    find_devices_map(track_node, &mut plugins);
+
+    temp_tracks.push(TempTrack {
+        id: id_attr,
+        group_id,
+        node: ProjectMapNode {
+            id: id_attr,
+            name,
+            track_type: type_name.to_string(),
+            plugins,
+            children: Vec::new(),
+        }
+    });
+}
+
+fn find_devices_map(node: roxmltree::Node, plugins: &mut Vec<String>) {
+    // Only drill down into DeviceChain -> Devices
+    if node.has_tag_name("Devices") {
+        for dev in node.children().filter(|c| c.is_element()) {
+            let dev_type = dev.tag_name().name();
+            if dev_type == "PluginDevice" || dev_type == "AuPluginDevice" {
+                let plug_name = extract_plugin_name(&dev);
+                if !plug_name.is_empty() {
+                    plugins.push(plug_name);
+                } else {
+                    plugins.push("VST".to_string());
+                }
+            } else if dev_type == "MxDevice" {
+                let plug_name = extract_device_name(&dev);
+                if !plug_name.is_empty() {
+                    plugins.push(plug_name);
+                } else {
+                    plugins.push("MaxForLive".to_string());
+                }
+            } else if dev_type.ends_with("Device") || dev_type.ends_with("Rack") || dev_type == "Eq8" {
+                // E.g. AudioEffectGroupDevice, Eq8
+                let mut p = extract_device_name(&dev);
+                if p.is_empty() {
+                    p = dev_type.to_string();
+                }
+                plugins.push(p);
+            }
+        }
+    } else {
+        for child in node.children().filter(|c| c.is_element()) {
+            find_devices_map(child, plugins);
+        }
+    }
+}
+
+fn extract_plugin_name(dev: &roxmltree::Node) -> String {
+    let mut plug_name = String::new();
+    for pd in dev.descendants() {
+        if pd.has_tag_name("PlugName") || pd.has_tag_name("Name") { // usually PlugName in VstPluginInfo
+            if let Some(val) = pd.attribute("Value") {
+                plug_name = val.to_string();
+                break;
+            }
+        }
+    }
+    plug_name
 }

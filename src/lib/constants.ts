@@ -44,7 +44,8 @@ export const SORT_OPTIONS = [
   { value: 'rating', label: 'Rating' },
   { value: 'status', label: 'Status' },
   { value: 'bpm', label: 'BPM' },
-  { value: 'musical_key', label: 'Key' },
+  { value: 'musical_key', label: 'Musical Key' },
+  { value: 'camelot_key', label: 'Camelot Key (Harmonic)' },
   { value: 'genre_label', label: 'Genre' },
   { value: 'created_at', label: 'Created' },
   { value: 'updated_at', label: 'Updated' },
@@ -58,6 +59,7 @@ export type TableColumnKey =
   | 'rating'
   | 'bpm'
   | 'musical_key'
+  | 'camelot_key'
   | 'genre_label'
   | 'tags'
   | 'last_worked_on'
@@ -83,7 +85,8 @@ export const TABLE_COLUMNS: TableColumnDef[] = [
   { key: 'status', label: 'Status', defaultVisible: true, sortable: true, width: '90px', center: true },
   { key: 'rating', label: 'Rating', defaultVisible: true, sortable: true, width: '100px', center: true },
   { key: 'bpm', label: 'BPM', defaultVisible: true, sortable: true, width: '65px', center: true },
-  { key: 'musical_key', label: 'Key', defaultVisible: true, sortable: true, width: '65px', center: true },
+  { key: 'camelot_key', label: 'Harmonic', defaultVisible: true, sortable: true, width: '75px', center: true },
+  { key: 'musical_key', label: 'Key', defaultVisible: false, sortable: true, width: '75px', center: true },
   { key: 'genre_label', label: 'Genre', defaultVisible: true, sortable: true, width: '110px', center: true },
   { key: 'tags', label: 'Tags', defaultVisible: true, sortable: false, width: '15%' },
   { key: 'last_worked_on', label: 'Last Worked', defaultVisible: true, sortable: true, width: '105px', center: true },

@@ -49,8 +49,13 @@ export function ProjectCard({ project, index, isFocused, onClick, onContextMenu 
         {project.bpm && (
           <span className="text-xs text-text-muted">{project.bpm} BPM</span>
         )}
+        {project.camelot_key && (
+          <span className="inline-flex items-center rounded bg-brand-500/10 px-1.5 py-0.5 text-[10px] font-bold text-brand-400 border border-brand-500/20" title={`Harmonic Key: ${project.musical_key}`}>
+            {project.camelot_key}
+          </span>
+        )}
         {project.genre_label && (
-          <span className="text-xs text-text-muted">{project.genre_label}</span>
+          <span className="text-xs text-text-muted truncate max-w-[80px]">{project.genre_label}</span>
         )}
       </div>
 

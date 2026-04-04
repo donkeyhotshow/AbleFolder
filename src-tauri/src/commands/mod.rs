@@ -1,9 +1,12 @@
-﻿pub mod settings;
+pub mod settings;
 pub mod scanner;
 pub mod projects;
 pub mod tags;
 pub mod artwork;
 pub mod ableton;
+pub mod ableton_prefs;
+pub mod plugin_stats;
+pub mod network;
 pub mod bounces;
 pub mod sets;
 pub mod sessions;
@@ -38,6 +41,7 @@ pub mod amxd;
 pub mod alm;
 pub mod wrapped;
 pub mod project_merge;
+pub mod batch_render;
 pub mod updater;
 pub mod crash_reporter;
 

@@ -177,6 +177,13 @@ function CellRenderer({ column, project }: { column: TableColumnKey; project: Pr
           {project.musical_key || '—'}
         </span>
       );
+    
+    case 'camelot_key':
+      return (
+        <span className="inline-flex items-center rounded bg-brand-500/10 px-1.5 py-0.5 text-[10px] font-bold text-brand-400 border border-brand-500/20">
+          {project.camelot_key || '—'}
+        </span>
+      );
 
     case 'genre_label':
       return (

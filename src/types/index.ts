@@ -6,6 +6,7 @@ export interface Project {
   project_path: string;
   genre_label: string;
   musical_key: string;
+  camelot_key: string | null;
   status: ProjectStatus;
   rating: number | null;
   bpm: number | null;
@@ -341,6 +342,25 @@ export interface PluginInfo {
   name: string;
   plugin_type: string;
   installed?: boolean;
+}
+
+export interface ProjectMapNode {
+  id: number;
+  name: string;
+  track_type: string;
+  plugins: string[];
+  children: ProjectMapNode[];
+}
+
+export interface ProjectMap {
+  project_id: number;
+  tracks: ProjectMapNode[];
+}
+
+export interface ProjectVersion {
+  hash: string;
+  timestamp: number;
+  message: string;
 }
 
 export interface SampleInfo {

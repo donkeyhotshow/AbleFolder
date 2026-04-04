@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Button } from '../ui/Button';
 import { PROJECT_STATUSES } from '../../lib/constants';
@@ -13,6 +14,12 @@ export function BatchActionsBar() {
   const [allTags, setAllTags] = useState<Tag[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [isLoadingMeta, setIsLoadingMeta] = useState(false);
+  const [renderProgress, setRenderProgress] = useState<{
+    project_name: string;
+    current: number;
+    total: number;
+    status: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!selectedIds.length) return;
@@ -35,9 +42,25 @@ export function BatchActionsBar() {
     };
 
     loadMeta();
+    
+    const unlistenProgress = listen<{
+      project_name: string;
+      current: number;
+      total: number;
+      status: string;
+    }>('batch-render-progress', (event) => {
+      setRenderProgress(event.payload);
+    });
+
+    const unlistenComplete = listen('batch-render-complete', () => {
+      setRenderProgress(null);
+      setIsApplying(false);
+    });
 
     return () => {
       cancelled = true;
+      unlistenProgress.then(u => u());
+      unlistenComplete.then(u => u());
     };
   }, [selectedIds.length]);
 
@@ -129,6 +152,15 @@ export function BatchActionsBar() {
         await tauriInvoke<void>('add_project_to_collection', { collectionId, projectId: id });
       }
     } finally {
+      setIsApplying(false);
+    }
+  const startBatchRender = async () => {
+    if (!selectedIds.length) return;
+    setIsApplying(true);
+    try {
+      await tauriInvoke('batch_render_projects', { project_ids: selectedIds });
+    } catch (err) {
+      console.error('Batch render failed to start:', err);
       setIsApplying(false);
     }
   };
@@ -268,6 +300,32 @@ export function BatchActionsBar() {
       >
         Archive as ZIP
       </Button>
+
+      <Button
+        size="sm"
+        className="bg-brand-600 hover:bg-brand-500 text-white"
+        disabled={isApplying}
+        onClick={startBatchRender}
+      >
+        <span className="flex items-center gap-1.5">
+          <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Batch Render
+        </span>
+      </Button>
+
+      {renderProgress && (
+        <div className="flex items-center gap-3 ml-2 px-3 py-1 bg-brand-500/10 border border-brand-500/20 rounded text-xs animate-pulse">
+           <span className="text-brand-400 font-bold">
+             [{renderProgress.current}/{renderProgress.total}]
+           </span>
+           <span className="text-text-primary">
+             {renderProgress.project_name}: {renderProgress.status}
+           </span>
+        </div>
+      )}
 
       <button
         data-testid="clear-selection"

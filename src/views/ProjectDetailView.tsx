@@ -7,6 +7,7 @@ import { CurrentSetSection } from '../components/project/CurrentSetSection';
 import { SnapshotsCard } from '../components/project/SnapshotsCard';
 import { SnapshotsHistoryTab } from '../components/project/SnapshotsHistoryTab';
 import { OutdatedBouncesCard } from '../components/project/OutdatedBouncesCard';
+import { SmartFixerCard } from '../components/project/SmartFixerCard';
 import { TimelineTab } from '../components/timeline/TimelineTab';
 import { TasksTab } from '../components/tasks/TasksTab';
 import { ReferencesTab } from '../components/references/ReferencesTab';
@@ -14,6 +15,9 @@ import { AssetsTab } from '../components/assets/AssetsTab';
 import { InsightsTab } from '../components/insights/InsightsTab';
 import { PluginsTab } from '../components/project/PluginsTab';
 import { SimilarProjectsTab } from '../components/project/SimilarProjectsTab';
+import { ProjectMapTab } from '../components/project/ProjectMapTab';
+import { TimeMachineTab } from '../components/project/TimeMachineTab';
+
 import { NotesPanel } from '../components/project/NotesPanel';
 import { Button } from '../components/ui/Button';
 import { useAudioPlayer } from '../hooks/useAudioPlayer';
@@ -25,10 +29,12 @@ import { logger } from '../lib/logger';
 const TABS = [
   { key: 'timeline', label: 'Timeline' },
   { key: 'history', label: 'History' },
+  { key: 'versions', label: 'Time Machine' },
   { key: 'notes', label: 'Notes' },
   { key: 'tasks', label: 'Tasks' },
   { key: 'references', label: 'References' },
   { key: 'assets', label: 'Assets' },
+  { key: 'map', label: 'Map' },
   { key: 'plugins', label: 'Plugins' },
   { key: 'similar', label: 'Similar' },
   { key: 'insights', label: 'Insights' },
@@ -147,6 +153,7 @@ export function ProjectDetailView() {
         </div>
         <div className="w-72 shrink-0 space-y-3">
           <CurrentSetSection project={project} sets={sets} />
+          <SmartFixerCard projectId={project.id} />
           <OutdatedBouncesCard projectId={project.id} />
           <SnapshotsCard projectId={project.id} />
           <div className="p-3 rounded-md border border-border-subtle bg-surface-subtle space-y-1 text-xs">
@@ -197,6 +204,10 @@ export function ProjectDetailView() {
               </p>
             )}
           </div>
+
+          <div className="border-t border-border-subtle pt-3">
+             <LanshareButton />
+          </div>
         </div>
       </div>
 
@@ -233,6 +244,9 @@ export function ProjectDetailView() {
         {activeTab === 'notes' && (
           <NotesPanel projectId={project.id} />
         )}
+        {activeTab === 'versions' && (
+          <TimeMachineTab projectId={project.id} />
+        )}
         {activeTab === 'tasks' && (
           <TasksTab projectId={project.id} />
         )}
@@ -242,7 +256,11 @@ export function ProjectDetailView() {
         {activeTab === 'assets' && (
           <AssetsTab projectId={project.id} />
         )}
+        {activeTab === 'map' && (
+          <ProjectMapTab projectId={project.id} />
+        )}
         {activeTab === 'plugins' && (
+
           <PluginsTab projectId={project.id} />
         )}
         {activeTab === 'similar' && (
@@ -256,6 +274,52 @@ export function ProjectDetailView() {
           />
         )}
       </div>
+    </div>
+  );
+}
+
+function LanshareButton() {
+  const [lanIp, setLanIp] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [showQr, setShowQr] = useState(false);
+
+  const getIp = async () => {
+    try {
+      const ip = await tauriInvoke<string>('get_lan_ip');
+      const status = await tauriInvoke<{ token: string, port: number }>('get_lanshare_status');
+      setLanIp(ip);
+      setToken(status.token);
+      setShowQr(true);
+    } catch (err) {
+      logger.error('Failed to get LAN info:', err);
+    }
+  };
+
+  const url = lanIp && token ? `http://${lanIp}:5006/?token=${token}` : '';
+  const qrUrl = url ? `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}` : '';
+
+  return (
+    <div className="space-y-2">
+      <Button
+        size="sm"
+        variant="secondary"
+        onClick={getIp}
+        className="w-full"
+      >
+        📱 Share to Mobile
+      </Button>
+      {showQr && lanIp && token && (
+        <div className="p-3 bg-white rounded-lg flex flex-col items-center gap-2 animate-in fade-in zoom-in duration-200">
+           <img src={qrUrl} alt="QR Code" className="w-32 h-32" />
+           <p className="text-[10px] text-gray-800 font-mono text-center break-all">{url}</p>
+           <button 
+             onClick={() => setShowQr(false)}
+             className="text-[10px] text-gray-500 hover:text-gray-900 underline"
+           >
+             Close
+           </button>
+        </div>
+      )}
     </div>
   );
 }
