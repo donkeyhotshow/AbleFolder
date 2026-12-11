@@ -12,7 +12,21 @@ interface LicenseGateProps {
  * instead of the app. Otherwise, renders children normally.
  */
 export function LicenseGate({ children }: LicenseGateProps) {
+  const isTauriApp = typeof window !== 'undefined' && !!(window as any).__TAURI__;
   const { data: license, isLoading } = useLicenseStatus();
+
+  if (!isTauriApp) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-bg-primary px-6 text-text-primary">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-semibold">AbleFolder desktop app</h1>
+          <p className="mt-3 text-sm leading-relaxed text-text-muted">
+            The project library and license check require the AbleFolder desktop runtime. This browser preview confirms the interface bundle is loading, but desktop features are unavailable here.
+          </p>
+        </div>
+      </main>
+    );
+  }
 
   // Show a minimal loading state while checking license
   if (isLoading) {

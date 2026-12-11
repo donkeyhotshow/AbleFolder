@@ -35,6 +35,8 @@ export function LibraryView() {
 
   // Listen for scan progress events from Rust backend
   useEffect(() => {
+    if (typeof window === 'undefined' || !(window as any).__TAURI__) return;
+
     const unlistenPromise = listen<ScanProgress>('scan-progress', (event) => {
       if (event.payload.stage === 'complete') {
         setScanProgress(null);
