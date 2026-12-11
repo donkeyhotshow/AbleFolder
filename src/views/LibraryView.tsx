@@ -16,11 +16,9 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { useNavigate } from 'react-router-dom';
 import { useLibraryStore } from '../stores/libraryStore';
-import { useTranslation } from '../lib/i18n';
 import type { ScanProgress } from '../types';
 
 export function LibraryView() {
-  const { t } = useTranslation();
   const { data: projects, isLoading, refetch } = useProjects();
   const { data: settings } = useSettings();
   const refreshLibrary = useRefreshLibrary();

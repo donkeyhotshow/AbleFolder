@@ -1,3 +1,5 @@
+import type {} from '@tiptap/starter-kit';
+import type {} from '@tiptap/extension-task-list';
 import type { Editor } from '@tiptap/react';
 
 interface EditorToolbarProps {
