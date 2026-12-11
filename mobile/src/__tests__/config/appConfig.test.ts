@@ -9,7 +9,7 @@ describe('app.json configuration', () => {
   });
 
   it('has correct slug', () => {
-    expect(expo.slug).toBe('AbleFolder');
+    expect(expo.slug).toBe('ablefolder');
   });
 
   it('uses dark user interface style', () => {
@@ -18,7 +18,7 @@ describe('app.json configuration', () => {
 
   describe('iOS config', () => {
     it('has bundle identifier', () => {
-      expect(expo.ios.bundleIdentifier).toBe('com.AbleFolder.mobile');
+      expect(expo.ios.bundleIdentifier).toBe('com.ablefolder.mobile');
     });
 
     it('has buildNumber set', () => {
@@ -37,7 +37,7 @@ describe('app.json configuration', () => {
 
   describe('Android config', () => {
     it('has package name', () => {
-      expect(expo.android.package).toBe('com.AbleFolder.mobile');
+      expect(expo.android.package).toBe('com.ablefolder.mobile');
     });
 
     it('has edgeToEdgeEnabled disabled (for Expo Go compat)', () => {
