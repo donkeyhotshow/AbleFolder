@@ -28,6 +28,7 @@ const ThrowError = ({ shouldThrow }: { shouldThrow: boolean }) => {
 describe('ErrorBoundary', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockInvoke.mockResolvedValue(undefined);
     // Suppress console.error for these tests
     vi.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -83,8 +84,7 @@ describe('ErrorBoundary', () => {
   });
 
   it('should show error details in development mode', () => {
-    const originalEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'development';
+    vi.stubEnv('DEV', true);
 
     render(
       <ErrorBoundary>
@@ -94,12 +94,10 @@ describe('ErrorBoundary', () => {
 
     expect(screen.getByText('Error Details (Development)')).toBeInTheDocument();
 
-    process.env.NODE_ENV = originalEnv;
   });
 
   it('should not show error details in production mode', () => {
-    const originalEnv = process.env.NODE_ENV;
-    process.env.NODE_ENV = 'production';
+    vi.stubEnv('DEV', false);
 
     render(
       <ErrorBoundary>
@@ -109,6 +107,5 @@ describe('ErrorBoundary', () => {
 
     expect(screen.queryByText('Error Details (Development)')).not.toBeInTheDocument();
 
-    process.env.NODE_ENV = originalEnv;
   });
 });

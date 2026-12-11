@@ -22,7 +22,8 @@ export function BatchActionsBar() {
   } | null>(null);
 
   useEffect(() => {
-    if (!selectedIds.length) return;
+    if (typeof window === 'undefined' || !(window as any).__TAURI__) return;
+
     let cancelled = false;
 
     const loadMeta = async () => {
@@ -154,6 +155,8 @@ export function BatchActionsBar() {
     } finally {
       setIsApplying(false);
     }
+  };
+
   const startBatchRender = async () => {
     if (!selectedIds.length) return;
     setIsApplying(true);
