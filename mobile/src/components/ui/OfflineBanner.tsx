@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Text, StyleSheet } from 'react-native';
+import { Animated, Platform, Text, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNetworkStatus } from '../../hooks/useNetworkStatus';
 import { colors, spacing, fontSize } from '../../lib/theme';
@@ -15,7 +15,7 @@ export function OfflineBanner() {
     Animated.timing(translateY, {
       toValue: isOffline ? 0 : -60,
       duration: 300,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
   }, [isOffline, translateY]);
 
