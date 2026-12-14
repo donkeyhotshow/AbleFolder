@@ -29,6 +29,7 @@
       "package": "com.ablefolder.mobile"
     },
     "web": {
+      "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
     "plugins": [

@@ -281,6 +281,9 @@ const styles = StyleSheet.create({
   },
   inner: {
     flex: 1,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xxl,
   },
