@@ -107,7 +107,7 @@ interface I18nStore {
 
 export const useI18n = create<I18nStore>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       language: 'en',
       setLanguage: (lang: Language) => {
         set({ 

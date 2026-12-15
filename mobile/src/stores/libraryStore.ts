@@ -1,7 +1,19 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ProjectFilters } from '../types';
+
+const browserStorage = {
+  getItem: async (key: string) =>
+    typeof window === 'undefined' ? null : window.sessionStorage.getItem(key),
+  setItem: async (key: string, value: string) => {
+    if (typeof window !== 'undefined') window.sessionStorage.setItem(key, value);
+  },
+  removeItem: async (key: string) => {
+    if (typeof window !== 'undefined') window.sessionStorage.removeItem(key);
+  },
+};
 
 interface SmartFilter {
   key: string;
@@ -112,7 +124,9 @@ export const useLibraryStore = create<LibraryState>()(
     }),
     {
       name: 'library-store',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() =>
+        Platform.OS === 'web' ? browserStorage : AsyncStorage
+      ),
       partialize: (state) => ({
         sortBy: state.sortBy,
         sortDir: state.sortDir,

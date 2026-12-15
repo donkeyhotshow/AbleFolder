@@ -63,6 +63,18 @@ export function useSimilarProjects(id: number) {
   });
 }
 
+export function useSetPinnedBounce() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { projectId: number; bounceId: number | null }) =>
+      tauriInvoke<void>('set_pinned_bounce', args),
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project', variables.projectId] });
+    },
+  });
+}
+
 export function useUpdateProject() {
   const queryClient = useQueryClient();
   return useMutation({
