@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-import type { Session } from '../types';
+import { getLocalRows } from '../lib/localDatabase';
 
 export function useSessions(projectId: number) {
   return useQuery({
     queryKey: ['sessions', projectId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('sessions')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('started_at', { ascending: false });
-      if (error) throw error;
-      return (data as Session[]) ?? [];
-    },
+    queryFn: async () => (await getLocalRows('sessions'))
+      .filter((session) => session.project_id === projectId)
+      .sort((a, b) => b.started_at.localeCompare(a.started_at)),
     enabled: projectId > 0,
   });
 }

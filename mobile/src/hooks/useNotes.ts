@@ -1,19 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-import type { ProjectNote } from '../types';
+import { deleteLocalRow, getLocalRows, insertLocalRow, updateLocalRow } from '../lib/localDatabase';
 
 export function useNotes(projectId: number) {
   return useQuery({
     queryKey: ['notes', projectId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('project_notes')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('created_at', { ascending: false });
-      if (error) throw error;
-      return (data as ProjectNote[]) ?? [];
-    },
+    queryFn: async () => (await getLocalRows('project_notes'))
+      .filter((note) => note.project_id === projectId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)),
     enabled: projectId > 0,
   });
 }
@@ -22,51 +15,26 @@ export function useCreateNote() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async ({ projectId, content }: { projectId: number; content: string }) => {
-      const { data, error } = await supabase
-        .from('project_notes')
-        .insert({ project_id: projectId, content })
-        .select()
-        .single();
-      if (error) throw error;
-      return data as ProjectNote;
+      const now = new Date().toISOString();
+      return insertLocalRow('project_notes', { project_id: projectId, content, created_at: now, updated_at: now });
     },
-    onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: ['notes', projectId] });
-    },
+    onSuccess: (_, { projectId }) => queryClient.invalidateQueries({ queryKey: ['notes', projectId] }),
   });
 }
 
 export function useUpdateNote() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, projectId, content }: { id: number; projectId: number; content: string }) => {
-      const { data, error } = await supabase
-        .from('project_notes')
-        .update({ content })
-        .eq('id', id)
-        .select()
-        .single();
-      if (error) throw error;
-      return data as ProjectNote;
-    },
-    onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: ['notes', projectId] });
-    },
+    mutationFn: ({ id, content }: { id: number; projectId: number; content: string }) =>
+      updateLocalRow('project_notes', id, { content, updated_at: new Date().toISOString() }),
+    onSuccess: (_, { projectId }) => queryClient.invalidateQueries({ queryKey: ['notes', projectId] }),
   });
 }
 
 export function useDeleteNote() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, projectId }: { id: number; projectId: number }) => {
-      const { error } = await supabase
-        .from('project_notes')
-        .delete()
-        .eq('id', id);
-      if (error) throw error;
-    },
-    onSuccess: (_, { projectId }) => {
-      queryClient.invalidateQueries({ queryKey: ['notes', projectId] });
-    },
+    mutationFn: ({ id }: { id: number; projectId: number }) => deleteLocalRow('project_notes', id),
+    onSuccess: (_, { projectId }) => queryClient.invalidateQueries({ queryKey: ['notes', projectId] }),
   });
 }

@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-import type { Marker } from '../types';
+import { getLocalRows } from '../lib/localDatabase';
 
 export function useMarkers(projectId: number) {
   return useQuery({
     queryKey: ['markers', projectId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('markers')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('timestamp_seconds', { ascending: true });
-      if (error) throw error;
-      return (data as Marker[]) ?? [];
-    },
+    queryFn: async () => (await getLocalRows('markers'))
+      .filter((marker) => marker.project_id === projectId)
+      .sort((a, b) => a.timestamp_seconds - b.timestamp_seconds),
     enabled: projectId > 0,
   });
 }
