@@ -1,5 +1,6 @@
 import { ReactNode } from 'react';
 import { useLicenseStatus } from '../../hooks/useLicense';
+import { isTauriRuntime } from '../../lib/tauriRuntime';
 import { ActivationScreen } from './ActivationScreen';
 
 interface LicenseGateProps {
@@ -12,7 +13,7 @@ interface LicenseGateProps {
  * instead of the app. Otherwise, renders children normally.
  */
 export function LicenseGate({ children }: LicenseGateProps) {
-  const isTauriApp = typeof window !== 'undefined' && !!(window as any).__TAURI__;
+  const isTauriApp = isTauriRuntime();
   const { data: license, isLoading } = useLicenseStatus();
 
   if (!isTauriApp) {
