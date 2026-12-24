@@ -62,7 +62,7 @@ export async function tauriInvoke(
   const mockInvoke = tauriWindow.__TAURI__?.invoke;
   if (mockInvoke && typeof mockInvoke === 'function') {
     // Check if this is the real Tauri (has __TAURI_INTERNALS__) or our mock
-    const isRealTauri = typeof tauriWindow.__TAURI_INTERNALS__ !== 'undefined';
+    const isRealTauri = Boolean(tauriWindow.__TAURI_INTERNALS__);
     if (!isRealTauri) {
       return (mockInvoke as InvokeFn)(command, args);
     }
