@@ -3,6 +3,7 @@ import { listen } from '@tauri-apps/api/event';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Button } from '../ui/Button';
 import { PROJECT_STATUSES } from '../../lib/constants';
+import { isTauriRuntime } from '../../lib/tauriRuntime';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { tauriInvoke } from '../../hooks/useTauriInvoke';
 import type { Tag, Collection } from '../../types';
@@ -22,7 +23,7 @@ export function BatchActionsBar() {
   } | null>(null);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !(window as any).__TAURI__) return;
+    if (!isTauriRuntime() || selectedIds.length === 0) return;
 
     let cancelled = false;
 
@@ -43,7 +44,7 @@ export function BatchActionsBar() {
     };
 
     loadMeta();
-    
+
     const unlistenProgress = listen<{
       project_name: string;
       current: number;
@@ -60,8 +61,8 @@ export function BatchActionsBar() {
 
     return () => {
       cancelled = true;
-      unlistenProgress.then(u => u());
-      unlistenComplete.then(u => u());
+      unlistenProgress.then((u) => u());
+      unlistenComplete.then((u) => u());
     };
   }, [selectedIds.length]);
 
@@ -341,4 +342,3 @@ export function BatchActionsBar() {
     </div>
   );
 }
-
