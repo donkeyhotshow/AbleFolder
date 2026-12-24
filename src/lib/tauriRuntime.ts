@@ -19,7 +19,6 @@ export function isTauriRuntime(
   if (!target) return false;
 
   return (
-    typeof target.__TAURI_INTERNALS__ !== 'undefined' ||
-    typeof target.__TAURI__ !== 'undefined'
+    Boolean(target.__TAURI_INTERNALS__) || Boolean(target.__TAURI__)
   );
 }
