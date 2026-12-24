@@ -6,12 +6,14 @@ import {
   Text,
   StyleSheet,
   RefreshControl,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { LibraryStackParamList } from '../navigation/types';
-import { useProjects } from '../hooks/useProjects';
+import { useCreateProject, useProjects } from '../hooks/useProjects';
 import { useLibraryStore } from '../stores/libraryStore';
 import { SearchBar } from '../components/library/SearchBar';
 import { FilterSheet } from '../components/library/FilterSheet';
@@ -28,6 +30,9 @@ export function LibraryScreen() {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavProp>();
   const [filterVisible, setFilterVisible] = useState(false);
+  const [createVisible, setCreateVisible] = useState(false);
+  const [newProjectName, setNewProjectName] = useState('');
+  const createProject = useCreateProject();
 
   const searchQuery = useLibraryStore((s) => s.searchQuery);
   const setSearchQuery = useLibraryStore((s) => s.setSearchQuery);
@@ -61,6 +66,14 @@ export function LibraryScreen() {
   }, [searchQuery, sortBy, sortDir, showArchived, statusFilters, smartFilters]);
 
   const { data: projects, isLoading, isError, refetch, isRefetching } = useProjects(filters);
+
+  const handleCreateProject = async () => {
+    const name = newProjectName.trim();
+    if (!name || createProject.isPending) return;
+    await createProject.mutateAsync(name);
+    setNewProjectName('');
+    setCreateVisible(false);
+  };
 
   const handleProjectPress = useCallback(
     (project: Project) => {
@@ -107,7 +120,7 @@ export function LibraryScreen() {
     return (
       <EmptyState
         title="No projects found"
-        message={searchQuery ? 'Try a different search term' : 'Sign in to see your projects'}
+        message={searchQuery ? 'Try a different search term' : 'Create your first project to get started'}
       />
     );
   };
@@ -116,10 +129,18 @@ export function LibraryScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">Library</Text>
-        <Text style={styles.count}>
-          {projects?.length ?? 0} projects
-        </Text>
+        <View>
+          <Text style={styles.title} accessibilityRole="header">Library</Text>
+          <Text style={styles.count}>{projects?.length ?? 0} projects on this device</Text>
+        </View>
+        <TouchableOpacity
+          style={styles.createButton}
+          onPress={() => setCreateVisible(true)}
+          accessibilityRole="button"
+          accessibilityLabel="Create project"
+        >
+          <Text style={styles.createButtonText}>New project</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Search + Controls */}
@@ -191,6 +212,52 @@ export function LibraryScreen() {
         />
       )}
 
+      <Modal
+        visible={createVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setCreateVisible(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>New project</Text>
+            <TextInput
+              style={styles.projectNameInput}
+              value={newProjectName}
+              onChangeText={setNewProjectName}
+              placeholder="Project name"
+              placeholderTextColor={colors.textMuted}
+              accessibilityLabel="Project name"
+              maxLength={100}
+              autoFocus
+            />
+            {createProject.isError ? (
+              <Text style={styles.createError}>Could not save this project on your device. Try again.</Text>
+            ) : null}
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                style={styles.cancelButton}
+                onPress={() => {
+                  setCreateVisible(false);
+                  setNewProjectName('');
+                  createProject.reset();
+                }}
+                accessibilityRole="button"
+              >
+                <Text style={styles.cancelText}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.confirmButton, (!newProjectName.trim() || createProject.isPending) && styles.disabledButton]}
+                onPress={handleCreateProject}
+                disabled={!newProjectName.trim() || createProject.isPending}
+                accessibilityRole="button"
+              >
+                <Text style={styles.confirmText}>{createProject.isPending ? 'Saving…' : 'Create'}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
       <FilterSheet visible={filterVisible} onClose={() => setFilterVisible(false)} />
     </View>
   );
@@ -213,6 +280,17 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xxl,
     fontWeight: '700',
     color: colors.text,
+  },
+  createButton: {
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  createButtonText: {
+    color: colors.background,
+    fontWeight: '600',
+    fontSize: fontSize.sm,
   },
   count: {
     fontSize: fontSize.sm,
@@ -256,5 +334,67 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: spacing.lg,
+  },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: spacing.lg,
+    backgroundColor: 'rgba(0, 0, 0, 0.72)',
+  },
+  modalCard: {
+    backgroundColor: colors.surface,
+    borderRadius: borderRadius.lg,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  modalTitle: {
+    color: colors.text,
+    fontSize: fontSize.xl,
+    fontWeight: '700',
+  },
+  projectNameInput: {
+    color: colors.text,
+    backgroundColor: colors.background,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+    fontSize: fontSize.md,
+  },
+  createError: {
+    color: colors.danger,
+    fontSize: fontSize.sm,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+  },
+  cancelButton: {
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  cancelText: {
+    color: colors.textSecondary,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  confirmButton: {
+    backgroundColor: colors.primary,
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  confirmText: {
+    color: colors.background,
+    fontSize: fontSize.md,
+    fontWeight: '600',
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
 });

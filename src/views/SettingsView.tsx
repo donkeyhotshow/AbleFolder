@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { open } from '@tauri-apps/plugin-dialog';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
@@ -508,6 +509,8 @@ function SoundCloudSection({ scPublicUpload, setScPublicUpload }: { scPublicUplo
       )}
     </div>
   );
+}
+
 function AbletonTweaksSection() {
   const { data: options, refetch } = useQuery({
     queryKey: ['ableton_options'],

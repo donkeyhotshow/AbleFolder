@@ -1,51 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-import type { Tag } from '../types';
+import { getLocalRows, insertLocalRow, updateProjectTags } from '../lib/localDatabase';
 
 export function useAllTags() {
   return useQuery({
     queryKey: ['tags'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('tags')
-        .select('id, name')
-        .order('name');
-      if (error) throw error;
-      return (data as Tag[]) ?? [];
-    },
+    queryFn: async () => (await getLocalRows('tags')).sort((a, b) => a.name.localeCompare(b.name)),
   });
 }
 
 export function useCreateTag() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (name: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) throw new Error('Not authenticated');
-
-      const { data, error } = await supabase
-        .from('tags')
-        .insert({ name, user_id: user.id })
-        .select()
-        .single();
-      if (error) throw error;
-      return data as Tag;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tags'] });
-    },
+    mutationFn: (name: string) => insertLocalRow('tags', { name: name.trim() }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tags'] }),
   });
 }
 
 export function useAddTagToProject() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ projectId, tagId }: { projectId: number; tagId: number }) => {
-      const { error } = await supabase
-        .from('project_tags')
-        .insert({ project_id: projectId, tag_id: tagId });
-      if (error) throw error;
-    },
+    mutationFn: ({ projectId, tagId }: { projectId: number; tagId: number }) => updateProjectTags(projectId, tagId, true),
     onSuccess: (_, { projectId }) => {
       queryClient.invalidateQueries({ queryKey: ['project', projectId] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
@@ -56,14 +30,7 @@ export function useAddTagToProject() {
 export function useRemoveTagFromProject() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ projectId, tagId }: { projectId: number; tagId: number }) => {
-      const { error } = await supabase
-        .from('project_tags')
-        .delete()
-        .eq('project_id', projectId)
-        .eq('tag_id', tagId);
-      if (error) throw error;
-    },
+    mutationFn: ({ projectId, tagId }: { projectId: number; tagId: number }) => updateProjectTags(projectId, tagId, false),
     onSuccess: (_, { projectId }) => {
       queryClient.invalidateQueries({ queryKey: ['project', projectId] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });

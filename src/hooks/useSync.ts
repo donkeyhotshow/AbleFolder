@@ -11,7 +11,7 @@ export interface SyncStatus {
 export function useSyncStatus() {
   return useQuery<SyncStatus>({
     queryKey: ['sync-status'],
-    queryFn: () => invoke<SyncStatus>('get_sync_status'),
+    queryFn: () => tauriInvoke<SyncStatus>('get_sync_status'),
     refetchInterval: 10_000, // Poll every 10s
     staleTime: 5_000,
   });

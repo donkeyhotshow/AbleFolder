@@ -16,11 +16,10 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { useNavigate } from 'react-router-dom';
 import { useLibraryStore } from '../stores/libraryStore';
-import { useTranslation } from '../lib/i18n';
+import { isTauriRuntime } from '../lib/tauriRuntime';
 import type { ScanProgress } from '../types';
 
 export function LibraryView() {
-  const { t } = useTranslation();
   const { data: projects, isLoading, refetch } = useProjects();
   const { data: settings } = useSettings();
   const refreshLibrary = useRefreshLibrary();
@@ -35,6 +34,8 @@ export function LibraryView() {
 
   // Listen for scan progress events from Rust backend
   useEffect(() => {
+    if (!isTauriRuntime()) return;
+
     const unlistenPromise = listen<ScanProgress>('scan-progress', (event) => {
       if (event.payload.stage === 'complete') {
         setScanProgress(null);

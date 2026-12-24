@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
-import { supabase } from '../lib/supabase';
-import type { Bounce } from '../types';
+import { getLocalRows } from '../lib/localDatabase';
 
 export function useBounces(projectId: number) {
   return useQuery({
     queryKey: ['bounces', projectId],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('bounces')
-        .select('*')
-        .eq('project_id', projectId)
-        .order('modified_time', { ascending: false });
-      if (error) throw error;
-      return (data as Bounce[]) ?? [];
-    },
+    queryFn: async () => (await getLocalRows('bounces'))
+      .filter((bounce) => bounce.project_id === projectId)
+      .sort((a, b) => b.modified_time.localeCompare(a.modified_time)),
     enabled: projectId > 0,
   });
 }

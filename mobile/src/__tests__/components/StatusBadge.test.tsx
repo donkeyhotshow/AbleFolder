@@ -29,12 +29,12 @@ describe('StatusBadge', () => {
   });
 
   it('has accessibility label with status', () => {
-    const { getByLabelText } = render(<StatusBadge status="Recording" />);
-    expect(getByLabelText('Status: Recording')).toBeTruthy();
+    const { getByLabelText } = render(<StatusBadge status="Write" />);
+    expect(getByLabelText('Status: Write')).toBeTruthy();
   });
 
   it('has accessibility role of text', () => {
-    const { getByRole } = render(<StatusBadge status="Idea" />);
+    const { getByRole } = render(<StatusBadge status="Sketch" />);
     expect(getByRole('text')).toBeTruthy();
   });
 

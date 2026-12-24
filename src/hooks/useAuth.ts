@@ -11,7 +11,7 @@ export interface AuthStatus {
 export function useAuthStatus() {
   return useQuery<AuthStatus>({
     queryKey: ['auth-status'],
-    queryFn: () => invoke<AuthStatus>('supabase_get_auth_status'),
+    queryFn: () => tauriInvoke<AuthStatus>('supabase_get_auth_status'),
     staleTime: 30_000,
   });
 }
@@ -19,7 +19,7 @@ export function useAuthStatus() {
 export function useRestoreSession() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => invoke<AuthStatus>('supabase_restore_session'),
+    mutationFn: () => tauriInvoke<AuthStatus>('supabase_restore_session'),
     onSuccess: (data) => {
       queryClient.setQueryData(['auth-status'], data);
     },
@@ -30,7 +30,7 @@ export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
-      invoke<AuthStatus>('supabase_sign_up', { email, password }),
+      tauriInvoke<AuthStatus>('supabase_sign_up', { email, password }),
     onSuccess: (data) => {
       queryClient.setQueryData(['auth-status'], data);
     },
@@ -41,7 +41,7 @@ export function useSignIn() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
-      invoke<AuthStatus>('supabase_sign_in', { email, password }),
+      tauriInvoke<AuthStatus>('supabase_sign_in', { email, password }),
     onSuccess: (data) => {
       queryClient.setQueryData(['auth-status'], data);
     },
