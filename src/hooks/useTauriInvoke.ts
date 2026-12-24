@@ -1,4 +1,5 @@
 import type { CommandMap, CommandArgs, CommandReturn } from '../lib/commands';
+import { isTauriRuntime } from '../lib/tauriRuntime';
 
 /**
  * Type-safe wrapper around Tauri's invoke that works in both Tauri and browser environments.
@@ -11,8 +12,8 @@ import type { CommandMap, CommandArgs, CommandReturn } from '../lib/commands';
  *   const tags = await tauriInvoke<Tag[]>('get_all_tags');
  */
 
-// Check if we're running in Tauri environment (real or mocked)
-const isTauri = typeof window !== 'undefined' && !!(window as any).__TAURI__;
+// Check if we're running in Tauri environment (real or mocked).
+const isTauri = isTauriRuntime();
 
 // Lazy import real Tauri invoke (only used in actual Tauri runtime)
 type InvokeFn = (cmd: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -54,12 +55,16 @@ export async function tauriInvoke(
   }
 
   // If a mock invoke is registered on window.__TAURI__ (e.g. in Playwright tests), use it
-  const mockInvoke = (window as any).__TAURI__?.invoke;
+  const tauriWindow = window as Window & {
+    __TAURI__?: { invoke?: unknown };
+    __TAURI_INTERNALS__?: unknown;
+  };
+  const mockInvoke = tauriWindow.__TAURI__?.invoke;
   if (mockInvoke && typeof mockInvoke === 'function') {
     // Check if this is the real Tauri (has __TAURI_INTERNALS__) or our mock
-    const isRealTauri = !!(window as any).__TAURI_INTERNALS__;
+    const isRealTauri = typeof tauriWindow.__TAURI_INTERNALS__ !== 'undefined';
     if (!isRealTauri) {
-      return mockInvoke(command, args);
+      return (mockInvoke as InvokeFn)(command, args);
     }
   }
 
