@@ -11,7 +11,7 @@ export interface TauriRuntimeWindow {
 }
 
 export function isTauriRuntime(
-  target: TauriRuntimeWindow | undefined =
+  target: TauriRuntimeWindow | null | undefined =
     typeof window === 'undefined'
       ? undefined
       : (window as Window & TauriRuntimeWindow),
