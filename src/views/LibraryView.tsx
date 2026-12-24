@@ -16,6 +16,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { useNavigate } from 'react-router-dom';
 import { useLibraryStore } from '../stores/libraryStore';
+import { isTauriRuntime } from '../lib/tauriRuntime';
 import type { ScanProgress } from '../types';
 
 export function LibraryView() {
@@ -33,7 +34,7 @@ export function LibraryView() {
 
   // Listen for scan progress events from Rust backend
   useEffect(() => {
-    if (typeof window === 'undefined' || !(window as any).__TAURI__) return;
+    if (!isTauriRuntime()) return;
 
     const unlistenPromise = listen<ScanProgress>('scan-progress', (event) => {
       if (event.payload.stage === 'complete') {
