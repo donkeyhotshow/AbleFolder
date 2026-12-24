@@ -1,11 +1,12 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { tauriInvoke } from './useTauriInvoke';
+import { isTauriRuntime } from '../lib/tauriRuntime';
 
 /** Fetch current license status — called on mount and periodically. */
 export function useLicenseStatus() {
   return useQuery({
     queryKey: ['license-status'],
-    enabled: typeof window !== 'undefined' && !!(window as any).__TAURI__,
+    enabled: isTauriRuntime(),
     queryFn: () => tauriInvoke('get_license_status'),
     // Re-check every 5 minutes in case of network changes or trial expiry
     refetchInterval: 5 * 60 * 1000,
